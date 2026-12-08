@@ -24,6 +24,7 @@ const BATCH_NO_EXPIRY = '2099-12-31'
 function batchExpiryFromForm(expiry?: string) {
   return expiry?.trim() ? expiry.trim() : BATCH_NO_EXPIRY
 }
+import type { BillScanCommitLine } from '@/inventory/bill-scan-types'
 import type { StockFormValues } from '@/inventory/stock-form-schema'
 import { convertFromBase, convertToBase, formatQty } from '@/inventory/units'
 
@@ -72,6 +73,12 @@ interface InventoryState {
       'branchId' | 'purchaseCost' | 'sellingCost' | 'qty' | 'defaultDisplayUnit' | 'expiryDate'
     >
   ) => { ok: true } | { ok: false; message: string }
+  receiveBillScanLines: (
+    shopId: string,
+    userEmail: string,
+    lines: BillScanCommitLine[],
+    meta?: { invoiceNumber?: string; supplierName?: string }
+  ) => { ok: true; received: number } | { ok: false; message: string }
   recordBranchTransfer: (
     shopId: string,
     userEmail: string,
@@ -351,6 +358,40 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
       movements: [movement, ...state.movements],
     })
     return { ok: true }
+  },
+
+  receiveBillScanLines: (shopId, userEmail, lines, meta) => {
+    let received = 0
+    for (const line of lines) {
+      const result = get().receiveStockOnVariant(shopId, userEmail, line.variantId, {
+        branchId: line.branchId,
+        purchaseCost: line.purchaseCost,
+        sellingCost: line.sellingCost,
+        qty: line.qty,
+        defaultDisplayUnit: line.defaultDisplayUnit,
+        expiryDate: line.expiryDate,
+      })
+      if (!result.ok) {
+        return { ok: false, message: result.message }
+      }
+      received += 1
+      const state = get()
+      const lastMovement = state.movements[0]
+      if (lastMovement && meta) {
+        const noteParts = [
+          meta.supplierName,
+          meta.invoiceNumber ? `Inv ${meta.invoiceNumber}` : null,
+          'Scanned supplier bill',
+        ].filter(Boolean)
+        set({
+          movements: [
+            { ...lastMovement, note: noteParts.join(' · ') },
+            ...state.movements.slice(1),
+          ],
+        })
+      }
+    }
+    return { ok: true, received }
   },
 
   upsertBrand: (shopId, input) => {

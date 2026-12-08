@@ -19,6 +19,10 @@ import { InventoryBatchesPage } from '@/pages/admin/inventory/InventoryBatchesPa
 import { InventoryMovementsPage } from '@/pages/admin/inventory/InventoryMovementsPage'
 import { InventoryAdjustmentPage } from '@/pages/admin/inventory/InventoryAdjustmentPage'
 import { InventoryBranchTransferPage } from '@/pages/admin/inventory/InventoryBranchTransferPage'
+import { InventoryScanReceivePage } from '@/pages/admin/inventory/InventoryScanReceivePage'
+import { PosModuleLayout } from '@/pages/admin/pos/PosModuleLayout'
+import { PosBillingPage } from '@/pages/admin/pos/PosBillingPage'
+import { PosPeoplePage } from '@/pages/admin/pos/PosPeoplePage'
 import { SuperDashboardPage } from '@/pages/super/SuperDashboardPage'
 import { SuperShopsPage } from '@/pages/super/SuperShopsPage'
 import { SuperUsersPage } from '@/pages/super/SuperUsersPage'
@@ -54,6 +58,7 @@ export const router = createBrowserRouter([
               { path: 'variants', element: <InventoryVariantsPage /> },
               { path: 'variants/:variantId', element: <InventoryVariantDetailPage /> },
               { path: 'batches', element: <InventoryBatchesPage /> },
+              { path: 'scan-receive', element: <InventoryScanReceivePage /> },
               { path: 'movements', element: <InventoryMovementsPage /> },
               { path: 'adjustments', element: <InventoryAdjustmentPage /> },
               { path: 'adjustments/new', element: <Navigate to="/admin/inventory/adjustments" replace /> },
@@ -63,7 +68,11 @@ export const router = createBrowserRouter([
           },
           {
             path: 'pos',
-            element: module('Billing & POS', 'Counter billing for walk-in and contractors.'),
+            element: <PosModuleLayout />,
+            children: [
+              { index: true, element: <PosBillingPage /> },
+              { path: 'people', element: <PosPeoplePage /> },
+            ],
           },
           {
             path: 'suppliers',

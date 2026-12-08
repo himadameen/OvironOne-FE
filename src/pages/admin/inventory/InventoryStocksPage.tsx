@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -10,6 +10,7 @@ import {
   Plus,
   Trash2,
   Search,
+  ScanLine,
 } from 'lucide-react'
 import { ExpiryBadge } from '@/components/inventory/ExpiryBadge'
 import { ShadeSwatch } from '@/components/inventory/ShadeSwatch'
@@ -382,6 +383,10 @@ export function InventoryStocksPage() {
               })}
             </div>
             <div className="stocks-hero-actions">
+              <Link to="/admin/inventory/scan-receive" className="btn-secondary stocks-hero-btn">
+                <ScanLine className="h-4 w-4" aria-hidden />
+                Scan bill
+              </Link>
               <button
                 type="button"
                 className="btn-secondary stocks-hero-btn"
