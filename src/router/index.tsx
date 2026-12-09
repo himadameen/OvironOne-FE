@@ -22,7 +22,11 @@ import { InventoryBranchTransferPage } from '@/pages/admin/inventory/InventoryBr
 import { InventoryScanReceivePage } from '@/pages/admin/inventory/InventoryScanReceivePage'
 import { PosModuleLayout } from '@/pages/admin/pos/PosModuleLayout'
 import { PosBillingPage } from '@/pages/admin/pos/PosBillingPage'
-import { PosPeoplePage } from '@/pages/admin/pos/PosPeoplePage'
+import { PosPaintersPage } from '@/pages/admin/pos/PosPaintersPage'
+import { PosWholesalersPage } from '@/pages/admin/pos/PosWholesalersPage'
+import { PosContractorsPage } from '@/pages/admin/pos/PosContractorsPage'
+import { PosDiscountsPage } from '@/pages/admin/pos/PosDiscountsPage'
+import { PosSalesHistoryPage } from '@/pages/admin/sales/PosSalesHistoryPage'
 import { SuperDashboardPage } from '@/pages/super/SuperDashboardPage'
 import { SuperShopsPage } from '@/pages/super/SuperShopsPage'
 import { SuperUsersPage } from '@/pages/super/SuperUsersPage'
@@ -66,12 +70,17 @@ export const router = createBrowserRouter([
               { path: 'shop-transfers', element: <Navigate to="/admin/inventory/branch-transfers" replace /> },
             ],
           },
+          { path: 'sales', element: <PosSalesHistoryPage /> },
           {
             path: 'pos',
             element: <PosModuleLayout />,
             children: [
               { index: true, element: <PosBillingPage /> },
-              { path: 'people', element: <PosPeoplePage /> },
+              { path: 'painters', element: <PosPaintersPage /> },
+              { path: 'wholesalers', element: <PosWholesalersPage /> },
+              { path: 'contractors', element: <PosContractorsPage /> },
+              { path: 'discounts', element: <PosDiscountsPage /> },
+              { path: 'people', element: <Navigate to="/admin/pos/painters" replace /> },
             ],
           },
           {

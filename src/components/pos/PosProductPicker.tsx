@@ -4,10 +4,12 @@ import { ShadeSwatch } from '@/components/inventory/ShadeSwatch'
 import { searchCatalogVariants } from '@/inventory/catalog-search'
 import { formatInr } from '@/inventory/format-money'
 import { categoryDiscountFromRules, listRatePerDisplay, sellRatePerDisplay } from '@/sales/pos-pricing'
+import { rankTopSoldVariants } from '@/sales/pos-top-sellers'
 import type { BuyerCategory } from '@/sales/types'
 import type { CategoryDiscountRule, PosCartLine } from '@/sales/types'
 import type { ProductVariant } from '@/inventory/types'
 import { cn } from '@/lib/utils'
+import { useSalesStore } from '@/stores/sales-store'
 
 interface PosProductPickerProps {
   shopId: string
@@ -31,23 +33,28 @@ export function PosProductPicker({
   const wrapRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
+  const sales = useSalesStore((s) => s.sales)
   const categoryPct = categoryDiscountFromRules(discounts, buyerCategory)
 
+  const topVariants = useMemo(
+    () => rankTopSoldVariants(shopId, sales, variants, 12),
+    [shopId, sales, variants]
+  )
+
   const hits = useMemo(() => {
-    const list = searchCatalogVariants(variants, shopId, query, 12)
     if (!query.trim()) {
-      return variants
-        .filter((v) => v.shopId === shopId)
-        .slice(0, 8)
-        .map((v) => ({
-          variantId: v.id,
-          label: v.productName,
-          sublabel: `${v.sku} · ${v.shadeName}`,
-          score: 0,
-        }))
+      return topVariants.map((v) => ({
+        variantId: v.id,
+        label: v.productName,
+        sublabel: `${v.sku} · ${v.shadeName} · ${v.packLabel}`,
+        score: 0,
+      }))
     }
-    return list
-  }, [variants, shopId, query])
+    return searchCatalogVariants(variants, shopId, query, 12)
+  }, [variants, shopId, query, topVariants])
+
+  const browsingTopSellers = !query.trim()
+  const showResults = browsingTopSellers ? hits.length > 0 : open && hits.length > 0
 
   const variantById = useMemo(() => new Map(variants.map((v) => [v.id, v])), [variants])
 
@@ -136,8 +143,12 @@ export function PosProductPicker({
         </label>
       </div>
 
-      {open && hits.length > 0 ? (
-        <ul id="pos-picker-list" className="pos-picker-list" role="listbox">
+      {showResults ? (
+        <div className="pos-picker-panel">
+          {browsingTopSellers ? (
+            <p className="pos-picker-panel-label">Top sellers — tap to add</p>
+          ) : null}
+          <ul id="pos-picker-list" className="pos-picker-list" role="listbox">
           {hits.map((hit, idx) => {
             const variant = variantById.get(hit.variantId)
             if (!variant) return null
@@ -168,7 +179,8 @@ export function PosProductPicker({
               </li>
             )
           })}
-        </ul>
+          </ul>
+        </div>
       ) : null}
 
       {open && query.trim() && hits.length === 0 ? (

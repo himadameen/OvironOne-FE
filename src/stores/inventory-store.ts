@@ -25,6 +25,7 @@ function batchExpiryFromForm(expiry?: string) {
   return expiry?.trim() ? expiry.trim() : BATCH_NO_EXPIRY
 }
 import type { BillScanCommitLine } from '@/inventory/bill-scan-types'
+import type { PosSaleStockLine } from '@/sales/types'
 import type { StockFormValues } from '@/inventory/stock-form-schema'
 import { convertFromBase, convertToBase, formatQty } from '@/inventory/units'
 
@@ -84,6 +85,11 @@ interface InventoryState {
     userEmail: string,
     input: BranchTransferInput
   ) => { ok: true; reference: string } | { ok: false; message: string }
+  recordPosSale: (
+    shopId: string,
+    userEmail: string,
+    input: { reference: string; lines: PosSaleStockLine[] }
+  ) => { ok: true } | { ok: false; message: string }
 }
 
 function movementId() {
@@ -587,6 +593,77 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
     })
 
     return { ok: true, variantId }
+  },
+
+  recordPosSale: (shopId, userEmail, input) => {
+    const state = get()
+    const qtyByBatch = new Map(state.batches.map((b) => [b.id, b.qtyBase]))
+    const newMovements: StockMovement[] = []
+    const at = new Date().toISOString()
+
+    for (const line of input.lines) {
+      const variant = state.variants.find((v) => v.id === line.variantId && v.shopId === shopId)
+      if (!variant) {
+        return { ok: false, message: 'A cart product is no longer in inventory.' }
+      }
+
+      let needBase: number
+      try {
+        needBase = convertToBase(line.qty, line.unit, variant.baseKind, variant.densityKgPerL)
+      } catch (err) {
+        return {
+          ok: false,
+          message: err instanceof Error ? err.message : 'Invalid quantity unit.',
+        }
+      }
+
+      const variantBatches = state.batches
+        .filter((b) => b.variantId === variant.id)
+        .sort((a, b) => a.expiryDate.localeCompare(b.expiryDate))
+
+      let remaining = needBase
+      for (const batch of variantBatches) {
+        if (remaining <= 1e-6) break
+        const onHand = qtyByBatch.get(batch.id) ?? 0
+        if (onHand <= 0) continue
+        const take = Math.min(onHand, remaining)
+        qtyByBatch.set(batch.id, onHand - take)
+        remaining -= take
+        newMovements.push({
+          id: movementId(),
+          shopId,
+          at,
+          type: 'sale',
+          variantId: variant.id,
+          batchId: batch.id,
+          qtyDeltaBase: -take,
+          costRatePerBase: batch.costRatePerBase,
+          warehouseId: batch.warehouseId,
+          userEmail,
+          reference: input.reference,
+          note: `POS ${input.reference}`,
+        })
+      }
+
+      if (remaining > 1e-6) {
+        const totalOnHand = variantBatches.reduce((sum, b) => sum + (qtyByBatch.get(b.id) ?? 0), 0)
+        const display = convertFromBase(totalOnHand, line.unit, variant.baseKind, variant.densityKgPerL)
+        return {
+          ok: false,
+          message: `Insufficient stock for ${variant.sku} (${variant.productName}). On hand ~${formatQty(display, line.unit)}; need ${formatQty(line.qty, line.unit)}.`,
+        }
+      }
+    }
+
+    set({
+      batches: state.batches.map((b) => ({
+        ...b,
+        qtyBase: Math.max(0, qtyByBatch.get(b.id) ?? b.qtyBase),
+      })),
+      movements: [...newMovements, ...state.movements],
+    })
+
+    return { ok: true }
   },
 
   deleteStockEntry: (shopId, variantId) => {

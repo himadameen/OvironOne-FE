@@ -10,6 +10,7 @@ export const shopMenuCatalog: MenuItem[] = [
   { id: 'dashboard', label: 'Dashboard', path: '/admin', package: 'starter', group: 'Overview' },
   { id: 'inventory', label: 'Stocks', path: '/admin/inventory', package: 'starter', group: 'Operations' },
   { id: 'pos', label: 'Billing & POS', path: '/admin/pos', package: 'starter', group: 'Operations' },
+  { id: 'sales', label: 'Sales history', path: '/admin/sales', package: 'starter', group: 'Operations' },
   { id: 'suppliers', label: 'Suppliers', path: '/admin/suppliers', package: 'growth', group: 'Operations' },
   { id: 'rentals', label: 'Equipment rental', path: '/admin/rentals', package: 'growth', group: 'Construction' },
   { id: 'projects', label: 'Site projects', path: '/admin/projects', package: 'enterprise', group: 'Construction' },
